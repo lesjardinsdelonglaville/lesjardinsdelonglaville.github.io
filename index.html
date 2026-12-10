@@ -1870,6 +1870,7 @@ function welcomeOff(){$("#welcome").classList.remove("on");MEM.w=1;memSave();}
 $("#logo").src=APP.logo;$("#whero").style.backgroundImage=`url('${APP.hero}')`;
 const HV=hashOpen();if(!MEM.w&&!HV)$("#welcome").classList.add("on");
 go(HV||"res");loadStatuts();
+window.addEventListener("hashchange",()=>{const v=hashOpen();if(v){welcomeOff();chip();go(v);}});
 </script>
 </body>
 </html>
