@@ -1685,7 +1685,7 @@ function ctOpen(lotId){const id=lotId||CUR||"";const lots=DISPO.slice().sort((a,
   <div class="cfmsg" id="cfmsg"></div>
   ${CT_SIM?`<div class="simj" style="grid-column:1/-1"><b>Simulation jointe</b><span>${esc(CT_SIM.txt)}</span><button type="button" class="btn sm" onclick="CT_SIM=null;this.parentElement.remove()">Retirer</button></div>`:""}
   <button class="btn pri wide" type="submit" id="ctgo" style="grid-column:1/-1">Envoyer ma demande</button>
-  <p class="legal" style="grid-column:1/-1;margin:0">Votre demande est transmise à l'équipe de la résidence (${esc(CT_TO)}) par le service de formulaire FormSubmit. Si l'envoi direct n'aboutit pas, elle s'ouvre dans votre messagerie. Ce logiciel ne conserve aucune de vos coordonnées.</p>
+  <p class="legal" style="grid-column:1/-1;margin:0">Votre demande est transmise à l'équipe de la résidence (${esc(CT_TO)}) par le service de formulaire Web3Forms. Si l'envoi direct n'aboutit pas, elle s'ouvre dans votre messagerie. Ce logiciel ne conserve aucune de vos coordonnées.</p>
  </form>`;$("#ctm").classList.add("on");setTimeout(()=>{const f=$("#cf [name=nom]");if(f&&!window.matchMedia("(pointer:coarse)").matches)f.focus();},50);}
 function ctClose(){$("#ctm").classList.remove("on");}
 function ctSend(){const f=$("#cf"),v=n=>(f.elements[n]&&f.elements[n].value||"").trim();const bad=[];f.querySelectorAll(".err").forEach(e=>e.classList.remove("err"));
@@ -1713,10 +1713,12 @@ function ctSend(){const f=$("#cf"),v=n=>(f.elements[n]&&f.elements[n].value||"")
   <div class="row" style="justify-content:center;margin:12px 0"><a class="btn pri" href="${esc(href)}" target="_blank" rel="noopener">Rouvrir la messagerie</a><button class="btn" onclick="ctCopy()">Copier la demande</button></div>
   <p class="sub" style="margin:6px 0">Rien ne s'est ouvert ? Copiez la demande et envoyez-la depuis votre boîte mail à ${esc(CT_TO)}.</p><pre>${esc(body)}</pre>
   <button class="btn wide" onclick="ctClose()">Fermer</button></div>`;});}
-/* envoi direct par FormSubmit (le premier envoi demande une activation par e-mail à l'adresse de destination) */
-async function ctPost(o){if(!window.fetch||location.protocol==="file:"&&!navigator.onLine)return false;try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);
- const r=await fetch("https://formsubmit.co/ajax/"+CT_TO,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(o),signal:ac.signal});clearTimeout(tm);
- if(!r.ok)return false;const j=await r.json().catch(()=>({}));return j.success===true||j.success==="true";}catch(e){return false;}}
+/* envoi direct par Web3Forms (clé d'accès publique liée à l'adresse de la résidence ; repli : messagerie de l'acheteur) */
+const W3K="8f4c22a8-b3cc-47a2-b45f-3d1ce219263c";
+async function ctPost(o){if(!window.fetch||!W3K||W3K.indexOf("@@")>=0)return false;try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);
+ const body=Object.assign({access_key:W3K,subject:o._subject,from_name:"Site Résidence Le Clos"},o);delete body._subject;delete body._template;delete body._captcha;if(o["E-mail"])body.replyto=o["E-mail"];
+ const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body),signal:ac.signal});clearTimeout(tm);
+ const j=await r.json().catch(()=>({}));return r.ok&&(j.success===true||j.success==="true");}catch(e){return false;}}
 function ctCopy(){if(!CTD)return;const txt=`À : ${CT_TO}\nObjet : ${CTD.subj}\n\n${CTD.body}`;
  const done=()=>toast("Demande copiée : collez-la dans un nouveau message");
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,()=>fallback());else fallback();
