@@ -61,6 +61,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0}
 .seg{display:inline-flex;background:rgba(255,255,255,.94);border-radius:12px;padding:4px;gap:2px;box-shadow:var(--sh);flex-wrap:wrap}
 .seg button{border:0;background:none;padding:8px 10px;border-radius:9px;font-weight:600;font-size:13px;color:#4c5055;white-space:nowrap}
 .seg button.on{background:var(--ink);color:#fff}
+#vseg button{white-space:normal;line-height:1.2;padding:8px 6px}
 .vseg button{white-space:normal;line-height:1.2;padding:8px 6px}
 .ov{position:absolute;z-index:3;pointer-events:none}
 .ov>*{pointer-events:auto}
@@ -1427,7 +1428,7 @@ function aspK(){const h=HOST;if(!h||!h.clientHeight)return 1;return Math.max(1,.
 function camAll(id){const l=lotById(id),b=l.bb,face={n:-Math.PI/2,s:Math.PI/2,w:Math.PI,e:0}[l.side],ext=Math.max(b[2]-b[0],b[3]-b[1]);M3.setCam({th:face+.55,ph:.95,d:(ext*.8+2)*aspK(),t:[(b[0]+b[2])/2,0,(b[1]+b[3])/2]});}
 function camRoom(id,r){const l=lotById(id),face={n:-Math.PI/2,s:Math.PI/2,w:Math.PI,e:0}[l.side],rb=r.bb,ext=Math.max(rb[2]-rb[0],rb[3]-rb[1]);M3.setCam({th:face+.5,ph:1.0,d:(ext*1.1+2.2)*aspK(),t:[r.cx,.3,r.cz]});}
 let visLot=null;
-async function visShow(){const h=$("#vis3d");ivLot=CUR;
+async function visShow(){const h=$("#vis3d");if(ivLot!==CUR)VS.pi=0;ivLot=CUR;
  if(visLot!==CUR){VS.eye=false;VS.room=null;VS.ph=(PH[CUR]||[]).length>0;VS.pi=0;}
  if(VS.ph){visLot=CUR;phOn();visPanel();phPreload();return;}
  phOff();await prepShow($("#load2"));const ready=HOST===h&&pre3d===CUR&&!VS.eye;const fresh=!ready&&(visLot!==CUR||HOST!==h);visLot=CUR;
@@ -1439,7 +1440,7 @@ function visRooms(id){const D=curD(id);return D.rooms.filter(r=>r.area>=2.5&&r.n
 function roomNames(l){const c={},n={};l.rooms.forEach(r=>c[r[0]]=(c[r[0]]||0)+1);return l.rooms.map(r=>{if(c[r[0]]<2)return[r[0],0];n[r[0]]=(n[r[0]]||0)+1;return[r[0]+" "+n[r[0]],n[r[0]]];});}
 function visPanel(){const l=lotById(CUR),P=$("#vispanel"),mine=!!MEM.lots[CUR],RN=roomNames(l);
  P.innerHTML=`<h2>${esc(l.type)} de ${nf1.format(l.sh)} m²</h2><p class="sub">Lot ${esc(l.id)} · ${esc(l.niveau)} · orientation ${esc(l.ori)} · ${eur(l.prix)}${mine?'<span class="badge">Votre aménagement</span>':""}</p>
- <div class="seg" style="box-shadow:none;background:#f2efe9;margin-bottom:14px;display:grid;grid-template-columns:repeat(${(PH[CUR]||[]).length?3:2},1fr);width:100%" class="vseg">${(PH[CUR]||[]).length?`<button class="${VS.ph?"on":""}" onclick="modePh()">Photos réalistes</button>`:""}<button class="${!VS.ph&&!VS.eye?"on":""}" onclick="modeMaq()">Maquette 3D</button><button class="${!VS.ph&&VS.eye?"on":""}" onclick="modeEye()">À hauteur d'yeux</button></div>
+ <div class="seg" style="box-shadow:none;background:#f2efe9;margin-bottom:14px;display:grid;grid-template-columns:repeat(${(PH[CUR]||[]).length?3:2},minmax(0,1fr));width:100%" id="vseg">${(PH[CUR]||[]).length?`<button class="${VS.ph?"on":""}" onclick="modePh()">Photos réalistes</button>`:""}<button class="${!VS.ph&&!VS.eye?"on":""}" onclick="modeMaq()">Maquette 3D</button><button class="${!VS.ph&&VS.eye?"on":""}" onclick="modeEye()">À hauteur d'yeux</button></div>
  ${VS.ph?`<div class="grp"><b>Voir les photos d'une pièce</b><div class="rooms">${l.rooms.map((r,i)=>{const nm=RN[i][0],n=phOfRoom(nm).length;return `<button data-r="${i}" onclick="phRoom(${i})"><b>${esc(nm)}</b><span>${n?n+" photo"+(n>1?"s":""):"en 3D"}</span></button>`;}).join("")}
   ${l.exts.map(x=>{const n=phOfRoom(x[0]).length;return `<button class="ext" onclick="${n?`phGo(${phOfRoom(x[0])[0]})`:"modeMaq().then(visExt)"}"><b>${esc(x[0])}</b><span>${n?n+" photo"+(n>1?"s":""):"en 3D"}</span></button>`;}).join("")}</div></div>
  <div class="row"><button class="btn pri" style="flex:1" onclick="tourStart()">Visite guidée</button><button class="btn" style="flex:1" onclick="modeMaq()">Visiter en 3D</button></div><div class="row" style="margin-top:8px"><button class="btn gold" style="flex:1" onclick="go('ame')">Aménager</button><button class="btn" style="flex:1" onclick="finOpen()">Financement</button></div><button class="btn wide" style="margin-top:8px" onclick="ctOpen()">Être recontacté pour ce logement</button>
@@ -1467,9 +1468,9 @@ async function phPreload(){const id=CUR,h=$("#vis3d");if(HOST===h&&pre3d===id){p
 function phOff(){const o=$("#phv");if(o)o.remove();}
 function phGo(i){const P=PH[CUR]||[];if(!P.length)return;VS.pi=(i+P.length)%P.length;const p=P[VS.pi];$("#phimg").src=p.d;$("#phcap").textContent=`${p.t||""} · ${VS.pi+1} / ${P.length}`;
  document.querySelectorAll("#phth button").forEach(b=>b.classList.toggle("on",+b.dataset.i===VS.pi));const a=$(`#phth button[data-i="${VS.pi}"]`);if(a)a.scrollIntoView({block:"nearest",inline:"center"});
- const l=lotById(CUR),RN=roomNames(l),k=rKey(p.t);document.querySelectorAll("#vispanel .rooms button[data-r]").forEach(b=>b.classList.toggle("on",rKey(RN[+b.dataset.r][0])===k));}
+ const l=lotById(CUR),RN=roomNames(l),k=rKey(p.t);document.querySelectorAll("#vispanel .rooms button[data-r]").forEach(b=>b.classList.toggle("on",!!RN[+b.dataset.r]&&rKey(RN[+b.dataset.r][0])===k));}
 function phRoom(i){const l=lotById(CUR),nm=roomNames(l)[i][0],L=phOfRoom(nm);if(L.length){phGo(L[0]);return;}modeMaq().then(()=>visRoomByName(i));}
-async function ph3d(){const l=lotById(CUR),p=(PH[CUR]||[])[VS.pi],k=p?rKey(p.t):"";const RN=roomNames(l),i=RN.findIndex(r=>rKey(r[0])===k);await modeMaq();if(i>=0)visRoomByName(i);else if(/bal|ter|jar/.test(k))visExt();}
+async function ph3d(){const l=lotById(CUR),p=(PH[CUR]||[])[VS.pi],k=p?rKey(p.t):"";const RN=roomNames(l),i=RN.findIndex(r=>rKey(r[0])===k);await modeMaq();if(i>=0)visRoomByName(i);else if(/bal|ter|jar/.test(k))visExt();else{const r=p&&roomMatch(p.t);if(r){document.querySelectorAll("#vispanel .rooms button").forEach(b=>b.classList.remove("on"));VS.room=r.name;camRoom(CUR,r);}}}
 function modePh(){if(!(PH[CUR]||[]).length)return;visLeave();VS.ph=true;visShow();}
 async function modeMaq(){if(VS.ph){VS.ph=false;VS.eye=false;VS.room=null;await visShow();camAll(CUR);return;}eyeOff();}
 async function modeEye(){if(VS.ph){VS.ph=false;VS.eye=true;await visShow();visPanel();return;}if(!VS.eye)eyeOn();}
@@ -1480,8 +1481,8 @@ function roomMatch(name,k){const D=curD(CUR),n=name.toLowerCase();const rs=D.roo
  if(/s[ée]jour|cuisine|vie/.test(n))return f(x=>x==="Pièce de vie");
  const ch=n.match(/chambre\s*(\d)/);if(ch)return f(x=>x==="Ch"+ch[1])||f(x=>/^Ch/.test(x));
  if(/chambre/.test(n))return f(x=>x==="Ch"+(k||1))||f(x=>/^Ch/.test(x));
- if(/bain/.test(n))return f(x=>x==="SdB");if(/eau/.test(n))return f(x=>/^SdE/.test(x));
- if(/wc/.test(n))return f(x=>x==="WC");if(/entr/.test(n))return f(x=>x==="Entrée");if(/d[ée]gag/.test(n))return f(x=>x==="Dgt");
+ if(/bain|sdb/.test(n))return f(x=>x==="SdB");if(/eau/.test(n))return f(x=>/^SdE/.test(x));
+ if(/wc/.test(n))return f(x=>x==="WC");if(/entr/.test(n))return f(x=>x==="Entrée")||f(x=>x==="Pièce de vie");if(/d[ée]gag/.test(n))return f(x=>x==="Dgt")||f(x=>x==="Entrée")||f(x=>x==="Pièce de vie");
  if(/placard|rangement/.test(n))return f(x=>/^Pl/.test(x));return null;}
 function visRoomByName(i){const l=lotById(CUR),r=roomMatch(l.rooms[i][0],roomNames(l)[i][1]);
  document.querySelectorAll("#vispanel .rooms button").forEach(b=>b.classList.toggle("on",b.dataset.r===String(i)));
@@ -1850,7 +1851,7 @@ function tourStop(){if(!TOUR)return;clearTimeout(TOUR.t);TOUR=null;const p=$("#t
 function tourAny(e){if(e.target.closest&&e.target.closest("#tourpill"))return;tourStop();}
 async function tourStart(){tourStop();if(VIEW!=="vis"){go("vis");await new Promise(r=>setTimeout(r,400));}const l=lotById(CUR),P=PH[CUR]||[],RN=roomNames(l);
  const steps=[];if(P.length){const seen=new Set();P.forEach((p,i)=>{const k=rKey(p.t);if(!seen.has(k)){seen.add(k);steps.push({ph:i});}});}
- steps.push({maq:null});l.rooms.forEach((r,i)=>{if(roomMatch(r[0],RN[i][1])&&!/placard/i.test(r[0]))steps.push({maq:i});});
+ steps.push({maq:null});const seen=new Set();l.rooms.forEach((r,i)=>{const m=roomMatch(r[0],RN[i][1]);if(m&&!seen.has(m)&&!/placard/i.test(r[0])){seen.add(m);steps.push({maq:i});}});
  TOUR={k:0,steps};$("#vis3d").insertAdjacentHTML("beforeend",`<div class="tourpill" id="tourpill"><span id="tourtx">Visite guidée</span><button onclick="tourStop()">Arrêter</button></div>`);
  setTimeout(()=>document.addEventListener("pointerdown",tourAny,true),50);tourNext();}
 async function tourNext(){if(!TOUR)return;const s=TOUR.steps[TOUR.k];if(!s){tourStop();toast("Fin de la visite guidée");return;}const l=lotById(CUR),RN=roomNames(l);const tx=$("#tourtx");
